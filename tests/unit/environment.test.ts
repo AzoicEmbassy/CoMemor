@@ -164,6 +164,22 @@ describe('inferPackageManagerFromLockfiles', () => {
     expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('bun');
   });
 
+  it('detects bun from bun.lock', () => {
+    fs.writeFileSync(path.join(tmpDir, 'bun.lock'), '');
+    expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('bun');
+  });
+
+  it('detects deno from deno.lock', () => {
+    fs.writeFileSync(path.join(tmpDir, 'deno.lock'), '');
+    expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('deno');
+  });
+
+  it('resolves Bun lockfiles for the same manager without ambiguity', () => {
+    fs.writeFileSync(path.join(tmpDir, 'bun.lock'), '');
+    fs.writeFileSync(path.join(tmpDir, 'bun.lockb'), '');
+    expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('bun');
+  });
+
   it('detects cargo from Cargo.lock', () => {
     fs.writeFileSync(path.join(tmpDir, 'Cargo.lock'), '');
     expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('cargo');
@@ -181,6 +197,12 @@ describe('inferPackageManagerFromLockfiles', () => {
   it('returns ambiguous when npm + pnpm lockfiles both present', () => {
     fs.writeFileSync(path.join(tmpDir, 'package-lock.json'), '{}');
     fs.writeFileSync(path.join(tmpDir, 'pnpm-lock.yaml'), '');
+    expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('ambiguous');
+  });
+
+  it('returns ambiguous when Bun and Yarn lockfiles are both present', () => {
+    fs.writeFileSync(path.join(tmpDir, 'bun.lock'), '');
+    fs.writeFileSync(path.join(tmpDir, 'yarn.lock'), '');
     expect(inferPackageManagerFromLockfiles(tmpDir)).toBe('ambiguous');
   });
 
@@ -222,6 +244,12 @@ describe('getLockfileHashes', () => {
     const vals = Object.values(hashes);
     expect(vals[0]).not.toBe(vals[1]);
   });
+
+  it.each(['bun.lock', 'bun.lockb', 'deno.lock'])('hashes %s', (file) => {
+    fs.writeFileSync(path.join(tmpDir, file), `${file} contents`);
+    const hashes = getLockfileHashes(tmpDir);
+    expect(hashes[file]).toMatch(/^[0-9a-f]{64}$/);
+  });
 });
 
 // ─── buildEnvironmentSnapshot — priority order ────────────────────────────────
@@ -257,6 +285,28 @@ describe('buildEnvironmentSnapshot — priority', () => {
     // vitest is not in COMMAND_PM_MAP, so falls through to package.json
     expect(snap.packageManager).toBe('yarn');
     expect(snap.packageManagerSource).toBe('package_json_field');
+  });
+
+  it('Deno packageManager field beats lockfile when no command match', () => {
+    fs.writeFileSync(path.join(tmpDir, 'deno.lock'), '');
+    fs.writeFileSync(
+      path.join(tmpDir, 'package.json'),
+      JSON.stringify({ packageManager: 'deno@2.0.0' }),
+    );
+    const snap = buildEnvironmentSnapshot('vitest run', tmpDir);
+    expect(snap.packageManager).toBe('deno');
+    expect(snap.packageManagerSource).toBe('package_json_field');
+  });
+
+  it('captures Bun and Deno lockfile hashes in environment snapshots', () => {
+    fs.writeFileSync(path.join(tmpDir, 'bun.lock'), 'bun lock');
+    fs.writeFileSync(path.join(tmpDir, 'bun.lockb'), 'bun binary lock');
+    fs.writeFileSync(path.join(tmpDir, 'deno.lock'), 'deno lock');
+
+    const snap = buildEnvironmentSnapshot('unknown-command', tmpDir);
+
+    expect(snap.packageManager).toBe('ambiguous');
+    expect(Object.keys(snap.lockfileHashes).sort()).toEqual(['bun.lock', 'bun.lockb', 'deno.lock']);
   });
 
   it('lockfile wins when no command and no package.json field', () => {
