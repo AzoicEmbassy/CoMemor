@@ -22,7 +22,17 @@ import { createHash } from 'node:crypto';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type PackageManager =
-  'npm' | 'pnpm' | 'yarn' | 'bun' | 'cargo' | 'go' | 'poetry' | 'pip' | 'unknown' | 'ambiguous';
+  | 'npm'
+  | 'pnpm'
+  | 'yarn'
+  | 'bun'
+  | 'deno'
+  | 'cargo'
+  | 'go'
+  | 'poetry'
+  | 'pip'
+  | 'unknown'
+  | 'ambiguous';
 
 export interface EnvironmentSnapshot {
   /** Schema version for this snapshot. Bump on incompatible changes. */
@@ -49,7 +59,9 @@ const LOCKFILE_PM_MAP: Record<string, PackageManager> = {
   'npm-shrinkwrap.json': 'npm',
   'pnpm-lock.yaml': 'pnpm',
   'yarn.lock': 'yarn',
+  'bun.lock': 'bun',
   'bun.lockb': 'bun',
+  'deno.lock': 'deno',
   'Cargo.lock': 'cargo',
   'go.sum': 'go',
   'poetry.lock': 'poetry',
@@ -66,6 +78,7 @@ const COMMAND_PM_MAP: Record<string, PackageManager> = {
   yarn: 'yarn',
   bun: 'bun',
   bunx: 'bun',
+  deno: 'deno',
   cargo: 'cargo',
   go: 'go',
   poetry: 'poetry',
@@ -113,7 +126,7 @@ export function inferPackageManagerFromPackageJson(workspaceRoot: string): Packa
     // Format: "pnpm@8.6.0" or just "pnpm"
     const name = field.split('@')[0]?.toLowerCase() as PackageManager | undefined;
     if (!name) return null;
-    const known: PackageManager[] = ['npm', 'pnpm', 'yarn', 'bun'];
+    const known: PackageManager[] = ['npm', 'pnpm', 'yarn', 'bun', 'deno'];
     return known.includes(name) ? name : null;
   } catch {
     return null;
@@ -141,7 +154,9 @@ export function inferPackageManagerFromLockfiles(
   // Multiple different package managers detected — ambiguous
   // However, npm+pip co-existing is not ambiguous for JS commands
   // Strip pip from the ambiguity check since it's a different ecosystem
-  const jsManagers = detectedList.filter((pm) => ['npm', 'pnpm', 'yarn', 'bun'].includes(pm));
+  const jsManagers = detectedList.filter((pm) =>
+    ['npm', 'pnpm', 'yarn', 'bun', 'deno'].includes(pm),
+  );
   if (jsManagers.length === 1 && jsManagers[0] !== undefined) return jsManagers[0];
   if (jsManagers.length > 1) return 'ambiguous';
   // Only non-JS managers remain

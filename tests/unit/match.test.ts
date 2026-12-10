@@ -150,7 +150,13 @@ describe('assessStaleness', () => {
     try {
       const lockPath = path.join(tmpDir, 'package-lock.json');
       fs.writeFileSync(lockPath, '{"lockfileVersion":3,"name":"a"}', 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'bun.lock'), 'bun lock', 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'bun.lockb'), 'bun binary lock', 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'deno.lock'), 'deno lock', 'utf8');
       const hashes = getLockfileHashes(tmpDir);
+      expect(Object.keys(hashes)).toEqual(
+        expect.arrayContaining(['bun.lock', 'bun.lockb', 'deno.lock']),
+      );
 
       const now = new Date('2026-12-01T00:00:00.000Z');
       const created89d = new Date(now.getTime() - 89 * 24 * 60 * 60 * 1000).toISOString();
