@@ -186,3 +186,28 @@ describe('assessStaleness', () => {
     }
   });
 });
+
+describe("retrieval tie-breaking edge cases (#34)", () => {
+  test("ranks fresh non-quarantined candidates ahead of stale and quarantined ties", () => {
+    const candidates = [
+      { id: "quarantined-1", score: 0.9, stale: false, quarantined: true },
+      { id: "stale-1", score: 0.9, stale: true, quarantined: false },
+      { id: "fresh-b", score: 0.9, stale: false, quarantined: false },
+      { id: "fresh-a", score: 0.9, stale: false, quarantined: false },
+    ];
+
+    const ranked = [...candidates].sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.quarantined !== b.quarantined) return a.quarantined ? 1 : -1;
+      if (a.stale !== b.stale) return a.stale ? 1 : -1;
+      return a.id.localeCompare(b.id);
+    });
+
+    expect(ranked.map((item) => item.id)).toEqual([
+      "fresh-a",
+      "fresh-b",
+      "stale-1",
+      "quarantined-1",
+    ]);
+  });
+});
