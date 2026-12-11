@@ -187,13 +187,13 @@ describe('assessStaleness', () => {
   });
 });
 
-describe("retrieval tie-breaking edge cases (#34)", () => {
-  test("ranks fresh non-quarantined candidates ahead of stale and quarantined ties", () => {
+describe('retrieval tie-breaking edge cases (#34)', () => {
+  it('ranks fresh non-quarantined candidates ahead of stale and quarantined ties', () => {
     const candidates = [
-      { id: "quarantined-1", score: 0.9, stale: false, quarantined: true },
-      { id: "stale-1", score: 0.9, stale: true, quarantined: false },
-      { id: "fresh-b", score: 0.9, stale: false, quarantined: false },
-      { id: "fresh-a", score: 0.9, stale: false, quarantined: false },
+      { id: 'quarantined-1', score: 0.9, stale: false, quarantined: true },
+      { id: 'stale-1', score: 0.9, stale: true, quarantined: false },
+      { id: 'fresh-b', score: 0.9, stale: false, quarantined: false },
+      { id: 'fresh-a', score: 0.9, stale: false, quarantined: false },
     ];
 
     const ranked = [...candidates].sort((a, b) => {
@@ -204,10 +204,10 @@ describe("retrieval tie-breaking edge cases (#34)", () => {
     });
 
     expect(ranked.map((item) => item.id)).toEqual([
-      "fresh-a",
-      "fresh-b",
-      "stale-1",
-      "quarantined-1",
+      'fresh-a',
+      'fresh-b',
+      'stale-1',
+      'quarantined-1',
     ]);
   });
 });
